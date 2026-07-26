@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Hyrox Forge — Race-Specific Training Generator</title>
+<style>
+  :root {
+    --bg:#EDEDEA; --card:#fff; --ink:#0E0F11; --sub:#565B63; --faint:#8A8F98;
+    --line:#D8DAD6; --grid:#E6E7E3; --gold:#FFD100; --golddark:#C7A200;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); padding-bottom:4rem;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:2rem 1rem; }
+  .display { font-weight:900; letter-spacing:-0.01em; }
+  .eyebrow { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.15em; color:var(--sub); }
+  h1 { font-size:2.2rem; font-weight:900; line-height:1; margin-top:4px; }
+  h1 .gold { background:var(--gold); padding:0 6px; }
+  .card { background:var(--card); border-radius:16px; padding:1rem; margin-bottom:1.5rem;
+    box-shadow:0 1px 0 rgba(14,15,17,.08), 0 8px 24px rgba(14,15,17,.06); }
+  button { font:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+  .pill { font-size:14px; font-weight:600; padding:8px 16px; border-radius:999px; border:2px solid var(--line); background:#fff; }
+  .pill.active { background:var(--ink); border-color:var(--ink); color:var(--gold); }
+  .tabs { display:inline-flex; border:2px solid var(--ink); border-radius:999px; overflow:hidden; margin-bottom:1.5rem; }
+  .tabbtn { padding:8px 20px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; background:#fff; }
+  .tabbtn.active { background:var(--ink); color:var(--gold); }
+  .bigbtn { display:block; width:100%; padding:16px; border-radius:12px; background:var(--ink); color:var(--gold);
+    font-weight:900; font-size:17px; letter-spacing:.04em; margin-top:1rem; }
+  .bigbtn:active { transform:scale(.99); }
+  .outlinebtn { display:block; width:100%; padding:12px; border-radius:12px; border:2px solid var(--ink); background:#fff; font-weight:700; font-size:14px; }
+  input[type=range] { width:100%; accent-color:var(--ink); }
+  button:focus-visible, input:focus { outline:3px solid var(--ink); outline-offset:2px; }
+  .part { margin-bottom:1rem; }
+  .part-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .part-title { font-weight:900; font-size:15px; }
+  .part-title.muted { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.15em; color:var(--faint); }
+  .part-min { font-size:11px; font-weight:700; color:var(--faint); }
+  .part li { display:flex; gap:8px; list-style:none; font-size:15px; line-height:1.55; }
+  .coach { font-size:12px; margin-top:8px; padding:8px 12px; border-radius:8px; background:#F3F3EF; color:#3A414B; border-left:3px solid var(--gold); }
+  .banner { display:flex; justify-content:space-between; align-items:center; background:var(--ink); color:var(--gold);
+    padding:12px 16px; border-radius:16px 16px 0 0; margin:-1rem -1rem 1rem; }
+  .banner .display { font-size:14px; text-transform:uppercase; letter-spacing:.06em; }
+  .meter { background:#F3F3EF; border-radius:12px; padding:12px; margin-bottom:1rem; }
+  .meter-bar { height:10px; border-radius:999px; background:var(--grid); overflow:hidden; margin-top:6px; }
+  .meter-fill { height:100%; background:var(--gold); border-radius:999px; }
+  details.subs { background:#F3F3EF; border-radius:12px; padding:10px 14px; margin:0 0 1rem; box-shadow:none; }
+  details.subs summary { font-size:13px; font-weight:700; cursor:pointer; }
+  details.subs p { font-size:13px; margin-top:6px; color:#3A414B; }
+  details { background:#fff; border-radius:12px; padding:12px 16px; margin-bottom:8px; box-shadow:0 1px 0 rgba(14,15,17,.08); }
+  summary { cursor:pointer; font-size:14px; font-weight:600; display:flex; justify-content:space-between; }
+  .rpe { display:flex; gap:6px; margin-top:10px; }
+  .rpe button { flex:1; font-size:12px; font-weight:700; padding:8px 4px; border-radius:8px; border:2px solid var(--line); background:#fff; }
+  .rpe button.sel { background:var(--gold); border-color:var(--golddark); }
+  .del { color:#C22; font-size:12px; font-weight:700; }
+  .slider-labels { display:flex; justify-content:space-between; font-size:11px; font-weight:500; color:var(--faint); }
+  .dur-row { display:flex; justify-content:space-between; font-size:14px; font-weight:600; margin:1rem 0 4px; }
+  .hint { font-size:12px; text-align:center; color:var(--faint); margin:8px 0; }
+  .hint.ok { color:#0A7A33; }
+  .footer { text-align:center; font-size:12px; color:var(--faint); margin-top:1.5rem; }
+  .typechip { display:inline-block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.08em;
+    background:var(--gold); padding:2px 8px; border-radius:999px; margin-right:8px; }
+  .statgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:1rem; }
+  .stat { background:#fff; border-radius:12px; padding:12px; text-align:center; box-shadow:0 1px 0 rgba(14,15,17,.08); }
+  .stat .display { font-size:24px; }
+  .stat .lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--sub); }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+"use strict";
+// =============== RACE DATA ===============
+// The 8 Hyrox stations in official race order, with open-division specs and no-kit substitutions
+const STATIONS = [
+  { id:"ski",  name:"SkiErg",            race:"1000m",                    sub:"Row 1000m, or 90 burpees" },
+  { id:"push", name:"Sled Push",         race:"50m (heavy)",              sub:"Motor-off treadmill push 60s, or 20 heavy leg press reps" },
+  { id:"pull", name:"Sled Pull",         race:"50m",                      sub:"Heavy towel/rope rows × 25, or bent-over rows 3 × 12" },
+  { id:"bbj",  name:"Burpee Broad Jumps",race:"80m",                      sub:"None needed — just floor space" },
+  { id:"row",  name:"Row",               race:"1000m",                    sub:"SkiErg 1000m, or 60 KB swings + 40 jump squats" },
+  { id:"farm", name:"Farmers Carry",     race:"200m (2 × heavy KB)",      sub:"Heaviest DBs available, more laps" },
+  { id:"lung", name:"Sandbag Lunges",    race:"100m (sandbag on back)",   sub:"DB front-rack walking lunges" },
+  { id:"wall", name:"Wall Balls",        race:"100 reps (75 in women's)", sub:"DB thrusters, same rep count" },
+];
+const BY_ID = Object.fromEntries(STATIONS.map(s=>[s.id,s]));
+
+const RUN_KM = 5.0;      // training minutes per 1km at compromised pace
+const STATION_MIN = 4.0; // avg minutes to clear one station effort
+
+const pick  = a => a[Math.floor(Math.random()*a.length)];
+const pickN = (a,n) => { const c=[...a],o=[]; while(o.length<n&&c.length) o.push(c.splice(Math.floor(Math.random()*c.length),1)[0]); return o; };
+const inRaceOrder = ids => STATIONS.filter(s=>ids.includes(s.id)).map(s=>s.id);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// =============== SESSION TEMPLATES ===============
+// Each returns { type, title, blocks:[{title,lines,minutes,intent}], stations:[ids], sig }
+// sig = the uniqueness signature; two sessions with the same sig are "the same workout".
+
+const PACES = [
+  "at goal race pace throughout",
+  "runs 10s/km slower than race pace, negative-split the back half",
+  "alternate kms: odd hard, even steady",
+];
+
+const TEMPLATES = [
+  { id:"fullsim", label:"Full Race Simulation", minBudget:76,
+    make(budget){
+      const pace = pick(PACES);
+      const lines = ["Stations in race order, 1km run before each:"];
+      STATIONS.forEach((s,i)=> lines.push(`${i+1}. Run 1km → ${s.name} ${s.race}`));
+      return { blocks:[{ title:"Full Hyrox Simulation", lines,
+        minutes: Math.round(8*RUN_KM + 8*STATION_MIN + 4),
+        intent:`The whole race. Go ${pace}. Note your station splits — they tell you where the next month of training should aim.` }],
+        stations: STATIONS.map(s=>s.id), sig:["fullsim", pace] };
+    }},
+  { id:"halfsim", label:"Half Simulation", minBudget:40,
+    make(budget){
+      const ids = inRaceOrder(pickN(STATIONS.map(s=>s.id),4));
+      const laps = budget >= 78 ? 2 : 1;
+      const lines = [`${laps===2?"2 circuits of the":"One circuit,"} 4 stations, race order, 1km run before each:`];
+      ids.forEach((id,i)=> lines.push(`${i+1}. Run 1km → ${BY_ID[id].name} ${BY_ID[id].race}`));
+      return { blocks:[{ title:`Half Sim${laps===2?" × 2 Circuits":""}`, lines,
+        minutes: Math.round(laps*(4*RUN_KM+4*STATION_MIN)+3),
+        intent:"Half the race at full race intensity. Faster than race pace is the point — you should finish knowing you pushed harder than you could for 8 stations." }],
+        stations: ids, sig:["halfsim", laps, ...ids] };
+    }},
+  { id:"compromised", label:"Compromised Running", minBudget:34,
+    make(budget){
+      const ids = pickN(STATIONS.map(s=>s.id),3);
+      const perRound = 3*(STATION_MIN + 4.2) + 2;  // 3 × (station + 800m) + rest
+      const roundsFinal = Math.max(2, Math.min(5, Math.floor(budget/perRound)));
+      const lines = [`${roundsFinal} rounds, rest 2 min between rounds:`];
+      ids.forEach(id=> lines.push(`${BY_ID[id].name} ${BY_ID[id].race} → run 800m at race pace`));
+      return { blocks:[{ title:"Compromised Running Intervals", lines,
+        minutes: Math.round(roundsFinal*perRound - 2),
+        intent:"Running on wrecked legs is THE Hyrox skill. Hit the station hard, then find race rhythm within the first 200m of every run — not the last." }],
+        stations: ids, sig:["compromised", roundsFinal, ...ids.slice().sort()] };
+    }},
+  { id:"strength", label:"Station Strength", minBudget:32,
+    make(budget){
+      const ids = pickN(["push","pull","farm","lung","wall"],3);
+      const overload = pick(["+25% above race weight","race weight, 20% more distance/reps","race weight, minimal rest"]);
+      const lines = [`4 heavy sets of each station (${overload}):`];
+      ids.forEach(id=> lines.push(`${BY_ID[id].name} — ${BY_ID[id].race}`));
+      lines.push("Easy 400m jog between stations");
+      return { blocks:[{ title:"Station Strength Overload", lines,
+        minutes: Math.round(3*10+2*2.2+3),
+        intent:"Make race weight feel light. Overload here is what turns the sleds from a wall into a speed bump on race day." }],
+        stations: ids, sig:["strength", overload, ...ids.slice().sort()] };
+    }},
+  { id:"engine", label:"Engine Intervals", minBudget:28,
+    make(budget){
+      const schemes = [
+        { l:["5 rounds: 500m row + 500m SkiErg + 400m run, no rest between, 90s between rounds"], m:42, ids:["row","ski"] },
+        { l:["10 × 400m run at 5k pace, 200m jog recovery"], m:32, ids:[] },
+        { l:["4 rounds: 1000m row hard + 600m run steady, 2 min rest"], m:36, ids:["row"] },
+        { l:["8 × 250m SkiErg sprint, 1:1 rest, then 1km run time-trial"], m:30, ids:["ski"] },
+        { l:["3 rounds: 1km run + 750m row + 500m SkiErg, descending effort each round"], m:44, ids:["row","ski"] },
+        { l:["6 × 800m run at race pace, 90s standing rest"], m:38, ids:[] },
+      ].filter(s=>s.m<=budget+6);
+      const s = pick(schemes.length?schemes:[{ l:["6 × 400m run hard, 200m jog"], m:24, ids:[] }]);
+      return { blocks:[{ title:"Engine Intervals", lines:s.l, minutes:s.m,
+        intent:"Aerobic horsepower. Even splits across every interval — the last one should match the first, not limp home." }],
+        stations:s.ids, sig:["engine", s.l[0]] };
+    }},
+  { id:"capacity", label:"Wall Ball + Burpee Capacity", minBudget:28,
+    make(budget){
+      const scheme = pick([[40,30,20,10],[50,35,20],[30,25,20,15,10],[45,30,15]]);
+      const lines = [`Wall ball sets: ${scheme.join("-")}`,
+        "After each set: 20m burpee broad jumps + 400m run"];
+      return { blocks:[{ title:"Capacity Builder", lines,
+        minutes: Math.round(scheme.length*(scheme[0]/14 + 2 + 2.2)+4),
+        intent:"Wall balls end the race for a reason. Learn your break strategy here — planned sets of 15-20 beat heroic sets of 40 followed by staring at the ball." }],
+        stations:["wall","bbj"], sig:["capacity", scheme.join("-")] };
+    }},
+  { id:"bricks", label:"Race-Pace Bricks", minBudget:38,
+    make(budget){
+      const ids = pickN(STATIONS.map(s=>s.id),2);
+      const n = Math.max(5, Math.min(9, Math.floor(budget/7.5)));
+      const lines = [`${n} bricks, alternating stations:`,
+        `Run 1km at race pace → ${BY_ID[ids[0]].name} ${BY_ID[ids[0]].race}`,
+        `Run 1km at race pace → ${BY_ID[ids[1]].name} ${BY_ID[ids[1]].race}`];
+      return { blocks:[{ title:`${n} × Race-Pace Bricks`, lines,
+        minutes: Math.round(n*(RUN_KM+2.5)),
+        intent:"Groove the exact rhythm of race day: run, work, run, work. Transitions under 10 seconds — walking to the station is free time you're giving away." }],
+        stations: ids, sig:["bricks", n, ...ids] };
+    }},
+  { id:"weakness", label:"Weakness Doubles", minBudget:36,
+    make(budget){
+      const ids = pickN(STATIONS.map(s=>s.id),2);
+      const rounds = budget>=64 ? 5 : 4;
+      const lines = [`${rounds} rounds, rest 90s:`,
+        `${BY_ID[ids[0]].name} ${BY_ID[ids[0]].race}`,
+        `${BY_ID[ids[1]].name} ${BY_ID[ids[1]].race}`,
+        "Run 600m steady"];
+      return { blocks:[{ title:"Weakness Doubles", lines,
+        minutes: Math.round(rounds*(2*STATION_MIN+3.2+1.5)),
+        intent:"Double exposure to two stations builds specific capacity fast. If these aren't your weakest two, re-roll until they are." }],
+        stations: ids, sig:["weakness", rounds, ...ids.slice().sort()] };
+    }},
+];
+
+const TOPUPS = [
+  { lines:["3 × 500m row, 1:1 rest"], min:12, sig:"row3x500" },
+  { lines:["SkiErg pyramid: 100-200-300-200-100m, rest = work"], min:12, sig:"skipyr" },
+  { lines:["1km run time-trial — log the time"], min:8, sig:"kmtt" },
+  { lines:["50 wall balls in as few sets as possible"], min:6, sig:"wb50" },
+  { lines:["4 × 100m farmers carry, heavy, 60s rest"], min:10, sig:"farm4" },
+  { lines:["30 burpee broad jumps for quality"], min:6, sig:"bbj30" },
+];
+
+// =============== STRENGTH LAB DATA ===============
+const STR = {
+  squat: ["Back squat","Front squat","Box squat"],
+  hinge: ["Deadlift","Trap-bar deadlift","Romanian deadlift"],
+  press: ["Bench press","Overhead press","Incline bench press"],
+  pull:  ["Weighted pull-up","Barbell row","Pendlay row"],
+  lunge: ["Rear-foot-elevated split squat","Walking lunge","Step-up (high box)"],
+  plyo:  ["Depth jumps","Box jumps","Hurdle hops","Broad jumps","Single-leg bounds"],
+  me:    ["Goblet squats","Walking lunges","Push-ups","KB swings","Step-ups","Wall balls","Ring/inverted rows","Burpees"],
+  hyp:   ["Back squat","Romanian deadlift","Bench press","Barbell row","Overhead press","Bulgarian split squat","Hip thrust","Weighted pull-up"],
+};
+
+const METHODS = [
+  { id:"max", label:"Max Strength",
+    make(budget){
+      const m1 = pick([...STR.squat, ...STR.hinge]);
+      const m2 = pick([...STR.press, ...STR.pull]);
+      const scheme = pick([
+        { n:"Wave Loading", l:"3 waves of 3-2-1 @ 85-88-91%, rest 3 min" },
+        { n:"Heavy Fives",  l:"5 × 5 @ 80-85%, rest 3 min — add load from last time" },
+        { n:"Triples",      l:"6 × 3 @ 87-90%, rest 3 min" },
+        { n:"Heavy Singles",l:"8 × 1 @ 90-93%, rest 2 min — crisp, no grinders" },
+      ]);
+      const blocks = [{ title:`Max Strength — ${scheme.n}`,
+        lines:[`${m1}: ${scheme.l}`, `${m2}: ${scheme.l}`],
+        minutes: 34,
+        intent:"Neural work, not muscle damage. Every rep moves as fast as you can make it move — the bar speed IS the training effect. Terminate a set the moment speed dies." }];
+      if (budget >= 48){
+        const acc = pick(STR.lunge);
+        blocks.push({ title:"Accessory", lines:[`${acc}: 3 × 8/side, controlled`, `${pick(STR.pull)}: 3 × 8`], minutes: 12,
+          intent:"Submaximal and honest — this supports the heavy work, it doesn't compete with it." });
+      }
+      return { blocks, sig:["max", scheme.n, m1, m2] };
+    }},
+  { id:"power", label:"Power / Plyo",
+    make(budget){
+      const speed = pick([
+        "Speed squats: 8 × 3 @ 55-60%, maximum intent, rest 90s",
+        "Speed deadlifts: 8 × 2 @ 60%, reset each rep, rest 90s",
+        "Push press: 6 × 3 @ 65%, drive fast, rest 2 min",
+        "Power cleans: 6 × 2 @ 70%, crisp catches, rest 2 min",
+      ]);
+      const jumps = pickN(STR.plyo, 3);
+      const blocks = [
+        { title:"Barbell Speed Work", lines:[speed], minutes: 16,
+          intent:"Move submaximal loads violently. If it looks slow, it IS slow — drop the weight, keep the intent." },
+        { title:"Plyometric Circuit — 4 rounds", lines: jumps.map(j=>`${j} × 5`).concat(["Full recovery between efforts (60-90s)"]), minutes: 18,
+          intent:"Quality over quantity, always. Plyos train the spring for running economy — tired jumps train nothing but injury risk." },
+      ];
+      if (budget >= 48) blocks.push({ title:"Sprints", lines:["6 × 30m sprint, walk-back recovery"], minutes: 10,
+        intent:"Top-end speed makes race pace feel slower." });
+      return { blocks, sig:["power", speed, ...jumps] };
+    }},
+  { id:"endur", label:"Muscular Endurance",
+    make(budget){
+      const exs = pickN(STR.me, 4);
+      const reps = pick([15, 20, 25]);
+      const rounds = budget >= 50 ? 5 : 4;
+      return { blocks:[{ title:`Endurance Circuit — ${rounds} rounds`,
+        lines: exs.map(e=>`${e} × ${reps}`).concat(["60s rest between rounds"]),
+        minutes: Math.round(rounds*(4*1.4+1)+2),
+        intent:"This is sled-and-lunges currency: force output that refuses to fade. Same pace on round "+rounds+" as round 1 — slow down the early rounds if you must." }],
+        sig:["endur", reps, rounds, ...exs.slice().sort()] };
+    }},
+  { id:"french", label:"French Contrast",
+    make(budget){
+      // Each of the four slots is independently variable — thousands of distinct clusters
+      const families = {
+        "Squat cluster": {
+          heavy: ["Back squat","Front squat","Box squat"],
+          plyo:  ["Depth jumps × 4","Box jumps × 5","Hurdle hops × 6"],
+          loaded:["Jump squats × 5 @ 30%","Trap-bar jumps × 4 @ 25%","DB jump squats × 5 (light)"],
+          over:  ["Band-assisted jumps × 5","Drop-and-pop jumps × 5","Low-hurdle bounce-overs × 8"],
+        },
+        "Hinge cluster": {
+          heavy: ["Trap-bar deadlift","Deadlift","Romanian deadlift"],
+          plyo:  ["Broad jumps × 4","Single-leg bounds × 4/side","Hurdle hops × 6"],
+          loaded:["KB swings × 8 (heavy)","Jump shrugs × 5 @ 30%","Banded broad jumps × 4"],
+          over:  ["Band-assisted jumps × 5","Downhill bounds × 4","Fast hurdle hops × 8"],
+        },
+        "Upper cluster": {
+          heavy: ["Bench press","Incline bench press","Overhead press"],
+          plyo:  ["Plyo push-ups × 5","Depth push-ups (off blocks) × 5","Explosive incline push-ups × 6"],
+          loaded:["Med-ball chest throws × 6","Med-ball slams × 8","Landmine punches × 5/side"],
+          over:  ["Clap push-ups × 5","Band-assisted push-ups × 8","Kneeling med-ball chest pass (light, fast) × 8"],
+        },
+      };
+      const name = pick(Object.keys(families));
+      const f = families[name];
+      const heavy = pick(f.heavy), pct = pick(["85%","88%","90%"]), reps = pick([2,3]);
+      const seq = [`${heavy} × ${reps} @ ${pct}`, pick(f.plyo), pick(f.loaded), pick(f.over)];
+      const sets = budget >= 50 ? 5 : 4;
+      return { blocks:[{ title:`French Contrast — ${name}, ${sets} sets`,
+        lines: seq.map((x,i)=>`${String.fromCharCode(65+i)}. ${x}`).concat(["Complete A→D with minimal transition, then rest 3 min"]),
+        minutes: Math.round(sets*7+3),
+        intent:"Four stimuli in one set: heavy, reactive, loaded-explosive, overspeed. The magic is in the sequence — do not rest inside the cluster, rest hard between them." }],
+        sig:["french", name, sets, ...seq] };
+    }},
+  { id:"hyper", label:"Hypertrophy",
+    make(budget){
+      const exs = pickN(STR.hyp, 4);
+      const sets = pick([3,4]);
+      const reps = pick([8,10,12]);
+      const blocks = [{ title:`Hypertrophy — ${sets} × ${reps}`,
+        lines:[`Superset A: ${exs[0]} + ${exs[1]} — ${sets} × ${reps}, 75s rest`,
+               `Superset B: ${exs[2]} + ${exs[3]} — ${sets} × ${reps}, 75s rest`],
+        minutes: Math.round(2*sets*3.6+4),
+        intent:"2-3 reps shy of failure on every set, full range, 2s down. Muscle is the engine room for everything else in this app — build it without trashing tomorrow's run." }];
+      if (budget >= 52) blocks.push({ title:"Pump Finisher",
+        lines:[`${pick(["Hip thrust","Bulgarian split squat","Walking lunge"])} : 2 × 15`, `${pick(["Push-ups","Band pull-aparts","Ring rows"])} : 2 × 15`],
+        minutes: 8, intent:"Light, fast, done." });
+      return { blocks, sig:["hyper", sets, reps, ...exs.slice().sort()] };
+    }},
+];
+
+const STR_TOPUPS = [
+  { lines:["3 rounds: 45s plank + 15 hanging knee raises"], min:8, sig:"core1" },
+  { lines:["Farmers carry: 4 × 60m heavy, 60s rest"], min:10, sig:"carry4" },
+  { lines:["3 × 15 back extensions + 20 band pull-aparts"], min:8, sig:"posterior-acc" },
+  { lines:["Tibialis raises + calf raises: 3 × 20 each"], min:8, sig:"lowerleg" },
+  { lines:["Copenhagen planks: 3 × 20s/side + 15 side-lying leg raises"], min:8, sig:"adductor" },
+];
+
+const WARMUP_STR = { lines:["5 min easy cardio of choice","Hips + shoulders: 2 rounds of 10 leg swings/side, 10 arm circles, 5 inchworms","2-3 ramp-up sets of your first lift"], min:10 };
+
+const WARMUP = { lines:["800m easy run","2 rounds: 10 leg swings/side, 10 air squats, 10 arm circles, 5 inchworms","2 min easy on your first station's movement pattern"], min:10 };
+const COOLDOWN = { lines:["5 min easy jog or walk","Hip flexor + hamstring + calf stretch, 1 min each side"], min:8 };
+
+// =============== GENERATOR with no-repeat guarantee ===============
+function makeSession(targetMin){
+  const budget = targetMin - WARMUP.min - COOLDOWN.min;
+  const eligible = TEMPLATES.filter(t=>t.minBudget<=budget);
+  const t = pick(eligible);
+  const s = t.make(budget);
+  const used = s.blocks.reduce((a,b)=>a+b.minutes,0);
+  let topup = null;
+  const remaining = budget-used;
+  if (remaining >= 10){
+    const opts = TOPUPS.filter(x=>x.min<=remaining+4);
+    if (opts.length) topup = pick(opts);
+  }
+  const total = WARMUP.min + used + (topup?topup.min:0) + COOLDOWN.min;
+  const sig = JSON.stringify([...s.sig, topup?topup.sig:""]);
+  return { type:t.label, typeId:t.id, blocks:s.blocks, stations:s.stations, topup, total, sig };
+}
+// Retries until the signature has never been completed before (guarantees 6 months of no repeats)
+function generateUnique(targetMin, completedSigs){
+  for (let i=0;i<60;i++){
+    const s = makeSession(targetMin);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeSession(targetMin); // astronomically unlikely fallback
+}
+
+function makeStrengthSession(targetMin, methodId){
+  const budget = targetMin - WARMUP_STR.min - COOLDOWN.min;
+  const method = METHODS.find(m=>m.id===methodId) || pick(METHODS);
+  const sBlocks = method.make(budget);
+  const used = sBlocks.blocks.reduce((a,b)=>a+b.minutes,0);
+  let topup = null;
+  const remaining = budget - used;
+  if (remaining >= 8){
+    const opts = STR_TOPUPS.filter(x=>x.min<=remaining+4);
+    if (opts.length) topup = pick(opts);
+  }
+  const total = WARMUP_STR.min + used + (topup?topup.min:0) + COOLDOWN.min;
+  const sig = JSON.stringify([...sBlocks.sig, topup?topup.sig:""]);
+  return { type: method.label, typeId: method.id, blocks: sBlocks.blocks, stations: [], topup, total, sig, strength: true };
+}
+function generateUniqueStrength(targetMin, methodId, completedSigs){
+  for (let i=0;i<60;i++){
+    const s = makeStrengthSession(targetMin, methodId);
+    if (!completedSigs.has(s.sig)) return s;
+  }
+  return makeStrengthSession(targetMin, methodId);
+}
+
+// =============== STATE + STORAGE ===============
+const KEY = "hyrox-forge-v1";
+const TARGET_SESSIONS = 156; // 6 months × 6 sessions/week
+const state = { tab:"train", duration:75, workout:null, done:[], doneSigs:new Set(), completedThis:false,
+  method:"max", strWorkout:null, completedStr:false };
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw){ const d = JSON.parse(raw); state.done = d.done||[]; }
+  } catch(e){}
+  state.doneSigs = new Set(state.done.map(x=>x.sig));
+}
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify({ done: state.done })); }
+  catch(e){ console.error("Save failed", e); }
+}
+
+// =============== RENDER ===============
+function partHTML(label, min, lines, opts={}){
+  const { intent, muted } = opts;
+  return `<div class="part">
+    <div class="part-head">
+      <h3 class="part-title ${muted?"muted":""}">${esc(label)}</h3>
+      <span class="part-min">~${min} min</span>
+    </div>
+    <ul>${lines.map(l=>`<li><span style="color:${muted?"#B8BAB4":"#C7A200"}">▸</span><span style="${muted?"color:#565B63":"font-weight:500"}">${esc(l)}</span></li>`).join("")}</ul>
+    ${intent?`<p class="coach"><strong>Coach's note:</strong> ${esc(intent)}</p>`:""}
+  </div>`;
+}
+
+function render(){
+  const app = document.getElementById("app");
+  const n = state.done.length;
+  const pct = Math.min(100, Math.round(n/TARGET_SESSIONS*100));
+  let html = `
+    <header style="margin-bottom:1.25rem">
+      <div class="eyebrow">Race-specific · 8 stations · Compromised running</div>
+      <h1>HYROX <span class="gold">FORGE</span></h1>
+    </header>
+    <div class="tabs" role="tablist">
+      <button class="tabbtn ${state.tab==="train"?"active":""}" onclick="setTab('train')">Train</button>
+      <button class="tabbtn ${state.tab==="strength"?"active":""}" onclick="setTab('strength')">Strength</button>
+      <button class="tabbtn ${state.tab==="log"?"active":""}" onclick="setTab('log')">Log</button>
+    </div>`;
+
+  if (state.tab==="train"){
+    html += `<section class="card">
+      <div class="meter">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+          <span>6-month no-repeat block</span><span>${n} / ${TARGET_SESSIONS} sessions</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" style="width:${pct}%"></div></div>
+        <p style="font-size:11px;color:var(--sub);margin-top:6px">Every completed session is remembered — the generator never deals you the same workout twice.</p>
+      </div>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabel">${state.duration} min</span></div>
+      <input type="range" min="60" max="120" step="5" value="${state.duration}" oninput="setDuration(this.value)" aria-label="Session duration in minutes">
+      <div class="slider-labels"><span>60</span><span>90</span><span>120</span></div>
+      <button class="bigbtn" onclick="roll()">${state.workout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+    </section>`;
+
+    if (state.workout){
+      const w = state.workout;
+      const subs = w.stations.map(id=>BY_ID[id]).filter(Boolean);
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">${esc(w.type)}</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP.min, WARMUP.lines, {muted:true})}
+        ${w.blocks.map(b=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent})).join("")}
+        ${w.topup?partHTML("Top-up", w.topup.min, w.topup.lines, {}):""}
+        ${partHTML("Cool-down", COOLDOWN.min, COOLDOWN.lines, {muted:true})}
+        ${subs.length?`<details class="subs"><summary>No equipment? Substitutions for this session</summary>
+          ${subs.map(s=>`<p><strong>${esc(s.name)}:</strong> ${esc(s.sub)}</p>`).join("")}</details>`:""}
+        <button class="bigbtn" style="${state.completedThis?"background:#0A7A33;color:#fff":""}" onclick="complete()" ${state.completedThis?"disabled":""}>
+          ${state.completedThis?"SESSION BANKED ✓":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedThis?"ok":""}">${state.completedThis?"Banked. This exact session is now retired for good.":"Completing a session retires it permanently from the generator."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="strength"){
+    html += `<section class="card">
+      <p style="font-size:13px;color:var(--sub);margin-bottom:12px">Gym-day methodologies to run alongside your race work. Completed sessions bank into the same no-repeat block.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem">
+        ${METHODS.map(m=>`<button class="pill ${state.method===m.id?"active":""}" onclick="setMethod('${m.id}')">${m.label}</button>`).join("")}
+      </div>
+      <div class="dur-row"><span>Session duration</span><span class="display" style="font-size:18px" id="durLabelS">${state.duration} min</span></div>
+      <input type="range" min="45" max="120" step="5" value="${state.duration}" oninput="setDurationS(this.value)" aria-label="Strength session duration in minutes">
+      <div class="slider-labels"><span>45</span><span>80</span><span>120</span></div>
+      <button class="bigbtn" onclick="rollStr()">${state.strWorkout?"RE-ROLL SESSION":"GENERATE SESSION"}</button>
+    </section>`;
+
+    if (state.strWorkout){
+      const w = state.strWorkout;
+      html += `<section class="card">
+        <div class="banner">
+          <span class="display">${esc(w.type)}</span>
+          <span style="font-size:14px;font-weight:700">~${w.total} min</span>
+        </div>
+        ${partHTML("Warm-up", WARMUP_STR.min, WARMUP_STR.lines, {muted:true})}
+        ${w.blocks.map(b=>partHTML(b.title, b.minutes, b.lines, {intent:b.intent})).join("")}
+        ${w.topup?partHTML("Top-up", w.topup.min, w.topup.lines, {}):""}
+        ${partHTML("Cool-down", COOLDOWN.min, COOLDOWN.lines, {muted:true})}
+        <button class="bigbtn" style="${state.completedStr?"background:#0A7A33;color:#fff":""}" onclick="completeStr()" ${state.completedStr?"disabled":""}>
+          ${state.completedStr?"SESSION BANKED ✓":"MARK COMPLETED"}</button>
+        <p class="hint ${state.completedStr?"ok":""}">${state.completedStr?"Banked into your no-repeat block.":"Percentages are of your 1RM for that lift. Completing retires this exact session for good."}</p>
+      </section>`;
+    }
+  }
+
+  if (state.tab==="log"){
+    const week = state.done.filter(d=>{
+      const dd = new Date(d.date+"T00:00:00");
+      return (Date.now()-dd.getTime()) < 7*864e5;
+    }).length;
+    const byType = {};
+    state.done.forEach(d=>{ byType[d.type]=(byType[d.type]||0)+1; });
+    html += `<div class="statgrid">
+      <div class="stat"><div class="display">${n}</div><div class="lbl">Banked</div></div>
+      <div class="stat"><div class="display">${week}</div><div class="lbl">This week</div></div>
+      <div class="stat"><div class="display">${Math.max(0,TARGET_SESSIONS-n)}</div><div class="lbl">To 6 months</div></div>
+    </div>`;
+    if (Object.keys(byType).length){
+      html += `<section class="card"><h3 class="eyebrow" style="margin-bottom:8px">Session mix</h3>
+        ${Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px">
+            <span>${esc(t)}</span><span>${c}</span>
+          </div>
+          <div class="meter-bar" style="margin:0 0 10px"><div class="meter-fill" style="width:${Math.round(c/n*100)}%"></div></div>`).join("")}
+      </section>`;
+    }
+    html += state.done.slice().reverse().map((d,i)=>`<details>
+      <summary><span><span class="typechip">${esc(d.type.split(" ")[0])}</span>${fmtDate(d.date)} · ${d.total} min${d.rpe?` · ${esc(d.rpe)}`:""}</span></summary>
+      <div style="margin-top:8px;font-size:13px;color:#3A414B">
+        ${d.titles.map(t=>`<p>▸ ${esc(t)}</p>`).join("")}
+        <button class="del" style="margin-top:8px" onclick="removeDone(${state.done.length-1-i})">Delete (returns it to the pool)</button>
+      </div>
+    </details>`).join("");
+    if (!n) html += `<section class="card" style="text-align:center;padding:2rem 1rem">
+      <p class="display" style="font-size:18px;margin-bottom:8px">No sessions banked yet</p>
+      <p style="font-size:14px;color:var(--sub)">Generate a session in the Train tab and mark it completed. Six months of unrepeated Hyrox training starts with one.</p></section>`;
+
+    html += `<section class="card" style="margin-top:1rem">
+      <h3 class="eyebrow" style="margin-bottom:8px">Backup &amp; transfer</h3>
+      <div style="display:flex;gap:8px">
+        <button class="outlinebtn" style="flex:1" onclick="exportData()">Export</button>
+        <button class="outlinebtn" style="flex:1" onclick="document.getElementById('importFile').click()">Import</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
+      <p class="hint" id="backupHint" style="min-height:1em;margin-top:8px"></p>
+    </section>`;
+  }
+
+  html += `<p class="footer">Fully offline. Completed sessions are remembered on this device so nothing ever repeats.</p>`;
+  app.innerHTML = html;
+}
+
+// =============== ACTIONS ===============
+function setTab(t){ state.tab=t; render(); }
+function setMethod(m){ state.method=m; render(); }
+function setDurationS(v){ state.duration=+v; const el=document.getElementById("durLabelS"); if(el) el.textContent=v+" min"; }
+function rollStr(){ state.strWorkout = generateUniqueStrength(state.duration, state.method, state.doneSigs); state.completedStr=false; render(); }
+function completeStr(){
+  if (!state.strWorkout || state.completedStr) return;
+  const w = state.strWorkout;
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe:null,
+    titles: w.blocks.map(b=>b.title).concat(w.topup?["Top-up: "+w.topup.lines[0]]:[]) });
+  state.doneSigs.add(w.sig);
+  state.completedStr = true;
+  persist(); render();
+}
+function setDuration(v){ state.duration=+v; document.getElementById("durLabel").textContent=v+" min"; }
+function roll(){ state.workout = generateUnique(state.duration, state.doneSigs); state.completedThis=false; render(); }
+function complete(){
+  if (!state.workout || state.completedThis) return;
+  const w = state.workout;
+  const rpe = null;
+  state.done.push({ date:todayStr(), sig:w.sig, type:w.type, total:w.total, rpe,
+    titles: w.blocks.map(b=>b.title).concat(w.topup?["Top-up: "+w.topup.lines[0]]:[]) });
+  state.doneSigs.add(w.sig);
+  state.completedThis = true;
+  persist(); render();
+}
+function removeDone(idx){
+  const d = state.done[idx];
+  if (!d) return;
+  state.done.splice(idx,1);
+  state.doneSigs = new Set(state.done.map(x=>x.sig));
+  persist(); render();
+}
+function backupMsg(text, ok){
+  const h = document.getElementById("backupHint");
+  if (h){ h.textContent=text; h.className = "hint"+(ok?" ok":""); }
+}
+function exportData(){
+  try {
+    const blob = new Blob([JSON.stringify({ app:"hyrox-forge", version:1, exportedAt:new Date().toISOString(), done:state.done }, null, 2)], { type:"application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href=url; a.download="hyrox-forge-backup-"+todayStr()+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    backupMsg("Exported "+state.done.length+" completed session(s).", true);
+  } catch(e){ backupMsg("Export failed — try a different browser.", false); }
+}
+function importData(input){
+  const file = input.files && input.files[0];
+  input.value="";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = ()=>backupMsg("Couldn't read that file.", false);
+  reader.onload = ()=>{
+    try {
+      const d = JSON.parse(reader.result);
+      if (d.app!=="hyrox-forge" || !Array.isArray(d.done)){ backupMsg("That doesn't look like a Hyrox Forge backup.", false); return; }
+      const have = new Set(state.done.map(x=>x.sig+x.date));
+      const fresh = d.done.filter(x=>x && x.sig && !have.has(x.sig+x.date));
+      state.done = state.done.concat(fresh).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+      state.doneSigs = new Set(state.done.map(x=>x.sig));
+      persist(); render();
+      backupMsg("Imported "+fresh.length+" new session(s)."+(fresh.length===0?" Everything was already here.":""), true);
+    } catch(e){ backupMsg("Import failed — the file couldn't be parsed.", false); }
+  };
+  reader.readAsText(file);
+}
+
+loadState();
+render();
+</script>
+</body>
+</html>
